@@ -2409,8 +2409,8 @@ const OFRENDA={correo:"jose.antonio.tapia@gmail.com",
   libre:"https://www.flow.cl/btn.php?token=h449d44b80fb03200491b2d2a8c510af0022856c",
   mensual:"https://www.flow.cl/btn.php?token=s8cca24059ed474fe078fee5f512af40677bf64b",
   anual:"https://www.flow.cl/btn.php?token=h12e1f95df1f0a70dad5964bf7e1498fe217c3fb"};
-const CAT_PREM=[["cuentos","📖","Cuentos","Cuentos semanales y lecturas para la familia"],["juegos","🎲","Juegos y actividades","Para colorear, láminas, dinámicas y juegos"],["clases","📚","Clases y guías","Clases completas, guías y presentaciones para maestros"],["familia","👪","En familia","Para acompañar la fe de los niños en casa"]];
-const catPremDef=(col,cat)=>{const v={salon:"clases",apoderados:"familia",otros:""}.hasOwnProperty(cat)?{salon:"clases",apoderados:"familia",otros:""}[cat]:cat;return CAT_PREM.some(c=>c[0]===v)?v:col==="cuentos"?"cuentos":col==="materiales"?"juegos":"clases";};
+const CAT_PREM=[["clases","📚","Clases","Clases completas, guías y presentaciones para maestros"],["juegos","🎲","Juegos y Actividades","Para colorear, láminas, dinámicas y juegos"],["cuentos","📖","Cuentos","Cuentos semanales y lecturas"],["familia","👪","Para la Familia","Para acompañar la fe de los niños en casa"],["apoderados","🧑‍🤝‍🧑","Apoderados","Orientaciones y material para padres y apoderados"]];
+const catPremDef=(col,cat)=>{const v={salon:"clases",otros:""}.hasOwnProperty(cat)?{salon:"clases",otros:""}[cat]:cat;return CAT_PREM.some(c=>c[0]===v)?v:col==="cuentos"?"cuentos":col==="materiales"?"juegos":"clases";};
 const PRM={cargado:false,familia:null,com:null,comHasta:null};
 function cargarPremium(force){const sb=albSB();if(!sb||(PRM.cargado&&!force)||PRM.cargando)return;PRM.cargando=true;
   Promise.all([sb.rpc("mi_premium"),sb.from("comunidades").select("plan_id,plan_hasta").eq("id",EPK.comunidad.id).maybeSingle()]).then(([m,c])=>{PRM.cargando=false;PRM.cargado=true;

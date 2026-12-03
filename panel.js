@@ -249,9 +249,9 @@
 
   /* ---------- Recursos Premium: códigos y familias ---------- */
   // Secciones de la Biblioteca (web y app). Se guardan en data.catPremium; los valores antiguos se traducen solos.
-  const CAT_PREMIUM = [["cuentos", "📖 Cuentos"], ["juegos", "🎲 Juegos y actividades"], ["clases", "📚 Clases y guías"], ["familia", "👪 En familia"]];
+  const CAT_PREMIUM = [["clases", "📚 Clases"], ["juegos", "🎲 Juegos y Actividades"], ["cuentos", "📖 Cuentos"], ["familia", "👪 Para la Familia"], ["apoderados", "🧑‍🤝‍🧑 Apoderados"]];
   const catPremiumDef = (col) => col === "cuentos" ? "cuentos" : col === "materiales" ? "juegos" : "clases";
-  const seccionDe = (col, cat) => { const v = { salon: "clases", apoderados: "familia", otros: "" }[cat] ?? cat; return CAT_PREMIUM.some(([k]) => k === v) ? v : catPremiumDef(col); };
+  const seccionDe = (col, cat) => { const v = { salon: "clases", otros: "" }[cat] ?? cat; return CAT_PREMIUM.some(([k]) => k === v) ? v : catPremiumDef(col); };
   const PREM = { lista: null, codigos: null, nuevo: null };
   async function cargarPremiumAdm() {
     const [l, c] = await Promise.all([sb.rpc("super_premium_lista"), sb.from("premium_codigos").select("*").order("creado", { ascending: false }).limit(60)]);

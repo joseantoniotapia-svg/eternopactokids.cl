@@ -206,10 +206,10 @@ footer nav{display:flex;gap:14px;flex-wrap:wrap;font-size:.95rem}
     ["matprofes", "🧑‍🏫", "Recursos para maestros"],
     ["maestras", "📋", "Clases completas"]
   ];
-  // Las 4 secciones (se eligen en el Panel; si no, se ponen solas según el tipo de material)
-  var SECCIONES = [["cuentos", "📖", "Cuentos"], ["juegos", "🎲", "Juegos y actividades"], ["clases", "📚", "Clases y guías"], ["familia", "👪", "En familia"]];
+  // Las 5 secciones (se eligen en el Panel; si no, se ponen solas según el tipo de material)
+  var SECCIONES = [["clases", "📚", "Clases"], ["juegos", "🎲", "Juegos y Actividades"], ["cuentos", "📖", "Cuentos"], ["familia", "👪", "Para la Familia"], ["apoderados", "🧑‍🤝‍🧑", "Apoderados"]];
   function seccionDe(it) {
-    var c = it.d.catPremium; c = { salon: "clases", apoderados: "familia", otros: "" }.hasOwnProperty(c) ? { salon: "clases", apoderados: "familia", otros: "" }[c] : c;
+    var c = it.d.catPremium; c = { salon: "clases", otros: "" }.hasOwnProperty(c) ? { salon: "clases", otros: "" }[c] : c;
     if (SECCIONES.some(function (x) { return x[0] === c; })) return c;
     return it.col === "cuentos" ? "cuentos" : it.col === "materiales" ? "juegos" : "clases";
   }
