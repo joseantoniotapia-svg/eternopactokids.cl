@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Biblioteca · Eterno Pacto Kids</title>
-<meta name="description" content="Biblioteca de Eterno Pacto Kids: cuentos, material para niños y recursos para maestros. Material Avanzado para todos y Premium para abonados.">
+<meta name="description" content="Biblioteca de Eterno Pacto Kids: cuentos, material para niños y recursos para maestros. Material Normal para todos y Premium para abonados.">
 <meta name="theme-color" content="#5B3DF5">
 <link rel="icon" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png">
 <meta property="og:title" content="Biblioteca · Eterno Pacto Kids">
@@ -169,7 +169,7 @@ footer nav{display:flex;gap:14px;flex-wrap:wrap;font-size:.95rem}
     <nav aria-label="Secciones"><a href="/">Inicio</a><a href="/linea">Línea de tiempo</a><a href="/biblioteca" aria-current="page">Biblioteca</a><a href="/ofrenda">💛 Ofrenda</a><a href="/app">Entrar a la app</a></nav></div>
   <div class="wrap hero">
     <h1>📚 La <span>Biblioteca</span></h1>
-    <p>Aquí se descarga todo el material de Eterno Pacto Kids: cuentos, actividades para niños y recursos para maestros. El material <b>Avanzado</b> es para todas las familias de las congregaciones y el <b>⭐ Premium</b> se abre con un abono.</p>
+    <p>Aquí se descarga todo el material de Eterno Pacto Kids: cuentos, actividades para niños y recursos para maestros. El material <b>Normal</b> es para todas las familias de las congregaciones y el <b>⭐ Premium</b> se abre con un abono.</p>
   </div>
 </header>
 
@@ -283,7 +283,7 @@ footer nav{display:flex;gap:14px;flex-wrap:wrap;font-size:.95rem}
   function pintarLogin() { $("#main").innerHTML = loginHTML(); }
   function loginHTML(oculto) {
     return '<section class="login" id="cajaLogin"' + (oculto ? " hidden" : "") + '><div><h2>Entra con tu cuenta</h2><p class="muted" style="margin-top:8px">Usa el mismo correo y contraseña de la app. Así vemos tu congregación y si tienes ⭐ Premium.</p>' +
-      '<ul class="muted small" style="margin:12px 0 0;padding-left:18px"><li><b>Avanzado:</b> abierto para todas las familias de las congregaciones.</li><li><b>⭐ Premium:</b> se abre con un abono mensual o anual. <a href="/ofrenda">Ver abonos</a></li></ul></div>' +
+      '<ul class="muted small" style="margin:12px 0 0;padding-left:18px"><li><b>Normal:</b> abierto para todas las familias de las congregaciones.</li><li><b>⭐ Premium:</b> se abre con un abono mensual o anual. <a href="/ofrenda">Ver abonos</a></li></ul></div>' +
       '<form id="fLogin" novalidate><label for="lEmail">Correo</label><input id="lEmail" type="email" autocomplete="email" required>' +
       '<label for="lPass">Contraseña</label><input id="lPass" type="password" autocomplete="current-password" required>' +
       '<p class="err" id="lErr" hidden></p><button class="btn" type="submit">Entrar</button>' +
@@ -310,7 +310,7 @@ footer nav{display:flex;gap:14px;flex-wrap:wrap;font-size:.95rem}
   function fechaCl(d) { var f = d.fecha || d.libera_desde || ""; return /^\d{4}-\d{2}-\d{2}/.test(f) ? fechaBonita(f.slice(0, 10)) : ""; }
   function tarjetaClase(it) {
     var d = it.d, src = srcDe(d.portadaMini || d.portada) || (d.thumb ? blobUrl(d.thumb) : ""), nArch = (d.archivos || []).filter(function (a) { return a && (a.asset || a.url); }).length || d.narchivos || 0;
-    var pill = it.bloq ? '<span class="pill prem p">🔒 Premium</span>' : it.prem ? '<span class="pill prem p">⭐ Premium</span>' : '<span class="pill av p">Avanzado</span>';
+    var pill = it.bloq ? '<span class="pill prem p">🔒 Premium</span>' : it.prem ? '<span class="pill prem p">⭐ Premium</span>' : '<span class="pill av p">Normal</span>';
     var f = fechaCl(d);
     var btn = st.publico ? '<button class="btn sm" data-login="1">🔑 Entrar para descargar</button>' : it.bloq ? '<a class="btn sm" href="/ofrenda">💛 Abrir con un abono</a>' : '<button class="btn sm" data-clase="' + esc(it.id) + '">📂 Entrar a la clase</button>';
     return '<article class="cl' + (it.bloq ? " bloq" : "") + '" id="i-' + esc(it.col + "-" + it.id) + '"><div class="tapa">' + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy">' : "📋") +
@@ -332,7 +332,7 @@ footer nav{display:flex;gap:14px;flex-wrap:wrap;font-size:.95rem}
   function cerrarClase() { var m = $("#modalClase"); if (m) m.remove(); document.body.style.overflow = ""; try { if (/^#clase=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
   var COLORES = ["#2FB36B", "#FF8A1A", "#2E7CF6", "#8B5CF6", "#E5383B", "#D99A00", "#1AA3A3", "#E0457B", "#F25C05", "#5B3DF5"];
   function colorDe(k) { k = Number(k) || 0; return COLORES[((k % COLORES.length) + COLORES.length) % COLORES.length]; }
-  function nivelPill(it) { return it.bloq ? '<span class="pill prem">🔒 Premium</span>' : it.prem ? '<span class="pill prem">⭐ Premium</span>' : it.central ? '<span class="pill av">Avanzado</span>' : '<span class="pill mia">De tu congregación</span>'; }
+  function nivelPill(it) { return it.bloq ? '<span class="pill prem">🔒 Premium</span>' : it.prem ? '<span class="pill prem">⭐ Premium</span>' : it.central ? '<span class="pill av">Normal</span>' : '<span class="pill mia">De tu congregación</span>'; }
   // un recurso puede tener varios archivos bajo un mismo título (d.archivos); los antiguos traen solo d.asset
   function archivosRec(it) { var d = it.d; if (it.col !== "materiales" && it.col !== "matprofes") return []; return (d.archivos || []).filter(function (a) { return a && a.asset; }); }
   function accionesDe(it) {
@@ -410,7 +410,7 @@ footer nav{display:flex;gap:14px;flex-wrap:wrap;font-size:.95rem}
     if (it.col === "cuentos") return tarjetaCuento(it);
     return tarjetaRecurso(it);
     var d = it.d, meta = [];
-    if (it.central) meta.push(it.bloq ? '<span class="pill prem">🔒 Premium</span>' : it.prem ? '<span class="pill prem">⭐ Premium</span>' : '<span class="pill av">Avanzado</span>'); else meta.push('<span class="pill mia">De tu congregación</span>');
+    if (it.central) meta.push(it.bloq ? '<span class="pill prem">🔒 Premium</span>' : it.prem ? '<span class="pill prem">⭐ Premium</span>' : '<span class="pill av">Normal</span>'); else meta.push('<span class="pill mia">De tu congregación</span>');
     if (it.col === "cuentos" && d.clase != null) meta.push("Clase " + esc(d.clase) + " · Cuento " + esc(d.parte));
     else if (it.col === "cuentos" && d.numero != null) meta.push("Cuento " + esc(d.numero));
     else if (it.col === "maestras" && d.numero != null) meta.push("Clase N°" + esc(d.numero));
@@ -438,14 +438,14 @@ footer nav{display:flex;gap:14px;flex-wrap:wrap;font-size:.95rem}
     if (st.publico) {
       $("#main").innerHTML = '<section class="estado"><div class="quien"><b>Catálogo abierto</b><span class="small muted">Mira todo lo que hay. Para descargar, entra con la cuenta de la app.</span></div>' +
         '<button class="btn" data-login="1">🔑 Entrar</button></section>' + loginHTML(true) + chips() +
-        '<p class="nota">✅ Lo <span class="pill av">Avanzado</span> es para todas las familias de las congregaciones. Lo <span class="pill prem">⭐ Premium</span> se abre con un abono. <a href="/ofrenda">Ver abonos</a></p>' +
+        '<p class="nota">✅ Lo <span class="pill av">Normal</span> es para todas las familias de las congregaciones. Lo <span class="pill prem">⭐ Premium</span> se abre con un abono. <a href="/ofrenda">Ver abonos</a></p>' +
         '<div class="filtros"><input class="buscar" id="buscar" type="search" placeholder="Buscar por título…" aria-label="Buscar en la biblioteca" value="' + esc(ui.q) + '"><span class="small muted" id="cuenta"></span></div><div id="grupos"></div>';
       $("#buscar").addEventListener("input", function (e) { ui.q = e.target.value; pintarGrupos(); });
       return pintarGrupos();
     }
     var rolTxt = { admin: "Administrador", maestro: "Maestro", familia: "Familia" }[st.rol] || "";
     var html = '<section class="estado"><div class="quien"><span class="small muted">' + esc(st.user.email) + " · " + esc(rolTxt) + "</span><b>" + esc(st.com.nombre) + "</b>" +
-      (st.premium ? '<span class="pill prem">⭐ ' + esc(st.premTxt) + "</span>" : '<span class="small muted">Tienes el material Avanzado. <a href="/ofrenda">¿Quieres ⭐ Premium?</a></span>') +
+      (st.premium ? '<span class="pill prem">⭐ ' + esc(st.premTxt) + "</span>" : '<span class="small muted">Tienes el material Normal. <a href="/ofrenda">¿Quieres ⭐ Premium?</a></span>') +
       (!st.premium ? '</div><a class="btn" href="/ofrenda">💛 Quiero Premium</a></section>' : "</div></section>") + chips();
     if (!st.premium && st.items.some(function (it) { return it.bloq; })) html += '<p class="nota">🔒 Lo marcado con candado es <b>⭐ Premium</b>: puedes ver qué es, y se abre con un abono mensual o anual que sostiene este ministerio. <a class="btn sm" style="margin-left:6px" href="/ofrenda">Ver abonos</a></p>';
     html += '<div class="filtros"><input class="buscar" id="buscar" type="search" placeholder="Buscar por título…" aria-label="Buscar en la biblioteca" value="' + esc(ui.q) + '"><span class="small muted" id="cuenta"></span></div><div id="grupos"></div>';

@@ -223,7 +223,7 @@
       admin() ? sb().from("solicitudes").select("col,doc_id").eq("comunidad_id", cid()).eq("estado", "pendiente") : Promise.resolve({ data: [] })
     ]).then(([c, pl, so]) => {
       const pn = Object.fromEntries((pl.data || []).map((x) => [x.id, x.nombre]));
-      P.info = { ...(c.data || {}), nombre: pn[(c.data || {}).plan_id || "gratis"] || "Inicial" };
+      P.info = { ...(c.data || {}), nombre: pn[(c.data || {}).plan_id || "gratis"] || "Normal" };
       (so.data || []).forEach((x) => P.pedidas.add(x.col + "/" + x.doc_id));
       A().render();
     }).catch(() => {});

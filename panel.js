@@ -118,7 +118,7 @@
   const miembrosDe = (cid) => D.miembros.filter((m) => m.comunidad_id === cid);
   const familiasDe = (cid) => { const ids = new Set(miembrosDe(cid).map((m) => m.user_id)); return D.familias.filter((f) => ids.has(f.user_id)); };
   const planOrden = (id) => ((D.planes.find((p) => p.id === (id || "gratis")) || {}).orden) || 0;
-  const planNombre = (id) => (D.planes.find((p) => p.id === (id || "gratis")) || {}).nombre || "Inicial";
+  const planNombre = (id) => (D.planes.find((p) => p.id === (id || "gratis")) || {}).nombre || "Normal";
   const excepcion = (cid, col, id) => D.excepciones.find((e) => e.comunidad_id === cid && e.col === col && e.doc_id === id);
   const hoyCL = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
   const vencido = (c) => !!(c.plan_hasta && c.plan_hasta < hoyCL());
@@ -127,7 +127,7 @@
     if (e && (!e.desde || e.desde <= hoyCL())) return e.liberado;
     return planOrden(d.data.plan) <= (vencido(c) ? 0 : planOrden(c.plan_id)) && (!d.data.libera_desde || d.data.libera_desde <= hoyCL());
   }
-  const planSelect = (attrs, val) => `<select class="inp" ${attrs}>${(D.planes.length ? D.planes : [{ id: "gratis", nombre: "Inicial" }]).map((p) => `<option value="${esc(p.id)}" ${p.id === (val || "gratis") ? "selected" : ""}>${esc(p.nombre)}</option>`).join("")}</select>`;
+  const planSelect = (attrs, val) => `<select class="inp" ${attrs}>${(D.planes.length ? D.planes : [{ id: "gratis", nombre: "Normal" }]).map((p) => `<option value="${esc(p.id)}" ${p.id === (val || "gratis") ? "selected" : ""}>${esc(p.nombre)}</option>`).join("")}</select>`;
   const semana = (d) => { const t = new Date(d); t.setHours(0, 0, 0, 0); t.setDate(t.getDate() - ((t.getDay() + 6) % 7)); return t; };
 
   /* ---------- vistas ---------- */
@@ -282,7 +282,7 @@
     const porPlan = (id) => central.filter((d) => (d.data.plan || "gratis") === id).length;
     const coms = congregaciones().filter((c) => !ui.buscar || [c.nombre, c.ciudad, c.region].join(" ").toLowerCase().includes(ui.buscar.toLowerCase()));
     return `<div class="head"><div><p class="eyebrow">Súper administrador</p><h1>Permisos</h1></div><input class="search" id="buscar" type="search" placeholder="Buscar congregación" value="${esc(ui.buscar)}" aria-label="Buscar congregación"></div>
-    <p class="muted">Cada congregación tiene un permiso. Con él ve abierto todo el material de la biblioteca central de ese nivel o menor; lo demás le aparece con candado. Las excepciones puntuales se hacen dentro de cada congregación. Si pones una fecha en "Vence", al pasar esa fecha la congregación vuelve a Inicial sola, y su administrador ve un aviso desde 14 días antes.</p>
+    <p class="muted">Cada congregación tiene un permiso. Con él ve abierto todo el material de la biblioteca central de ese nivel o menor; lo demás le aparece con candado. Las excepciones puntuales se hacen dentro de cada congregación. Si pones una fecha en "Vence", al pasar esa fecha la congregación vuelve a Normal sola, y su administrador ve un aviso desde 14 días antes.</p>
     <section class="card"><h2>Niveles de permiso</h2><div class="tbl"><table><thead><tr><th>Nivel</th><th>Nombre</th><th>Descripción</th><th class="num">Material de este nivel</th><th class="num">Congregaciones</th></tr></thead><tbody>
       ${D.planes.map((p) => `<tr><td><span class="pill acc">${p.orden + 1}</span></td><td><input class="inp" data-plann="${esc(p.id)}" data-k="nombre" value="${esc(p.nombre)}" maxlength="30" aria-label="Nombre del permiso" style="width:130px"></td>
         <td><input class="inp" data-plann="${esc(p.id)}" data-k="descripcion" value="${esc(p.descripcion || "")}" maxlength="120" aria-label="Descripción" style="width:100%;min-width:220px"></td>
@@ -540,7 +540,7 @@
     const items = D.docs.filter((x) => x.comunidad_id === CENTRAL && enBib(x)).sort((a, b) => ui.bib === "cuentos" ? (a.data.numero || 0) - (b.data.numero || 0) : (a.actualizado < b.actualizado ? 1 : -1));
     const pg = ui.subida;
     return `<div class="head"><div><p class="eyebrow">Para todas las congregaciones</p><h1>Biblioteca central</h1></div></div>
-    <p class="muted">Lo que subas aquí aparece en la app de <b>todas</b> las congregaciones, marcado como "Biblioteca central". Los recursos marcados "Solo maestros" los ven solo maestros y administradores. Cada recurso puede tener varios archivos bajo un mismo título. Con "Libera desde" puedes dejar programado que un material se abra solo en una fecha. Con la columna "Plan" decides qué permiso lo libera: lo <b>Inicial</b> lo ven todas; lo <b>Avanzado</b> o <b>Completo</b> aparece con candado en las congregaciones con un permiso menor. En cada congregación puedes hacer excepciones.</p>
+    <p class="muted">Lo que subas aquí aparece en la app de <b>todas</b> las congregaciones, marcado como "Biblioteca central". Los recursos marcados "Solo maestros" los ven solo maestros y administradores. Cada recurso puede tener varios archivos bajo un mismo título. Con "Libera desde" puedes dejar programado que un material se abra solo en una fecha. Con la columna "Plan" decides qué permiso lo libera: lo <b>Normal</b> lo ven todas; lo <b>Premium</b> aparece con candado en las congregaciones sin abono. En cada congregación puedes hacer excepciones.</p>
     <div class="row between"><div class="seg" role="group" aria-label="Tipo de material">${seg.map(([k, n]) => `<button aria-pressed="${ui.bib === k}" data-bib="${k}">${n}</button>`).join("")}</div>
     ${ui.bib === "cuentos" ? (() => { const n = docsDe(CENTRAL, "cuentos").filter((d) => !d.data.claseNombre && claseDeCuentoP(d)).length; return n ? `<button class="btn sm" data-act="nombresParabola">📚 Poner el nombre de la parábola desde Clases (${n})</button>` : ""; })() : ""}<button class="btn ghost sm" data-act="miniaturas">Crear miniaturas que faltan (${D.docs.filter((d) => d.comunidad_id === CENTRAL && ["cuentos", "materiales", "matprofes"].includes(d.col) && d.data.asset && !d.data.thumb).length})</button></div>
     ${rec ? `<div class="row" style="gap:14px;flex-wrap:wrap;margin:6px 0"><label class="small"><b>Quién lo ve:</b> <select class="inp" id="recPara" aria-label="Quién ve los recursos que subas"><option value="materiales" ${ui.recPara !== "matprofes" ? "selected" : ""}>👧 Niños, familias y maestros</option><option value="matprofes" ${ui.recPara === "matprofes" ? "selected" : ""}>🧑‍🏫 Solo maestros</option></select></label>
