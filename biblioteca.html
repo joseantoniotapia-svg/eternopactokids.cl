@@ -202,8 +202,8 @@ footer nav{display:flex;gap:14px;flex-wrap:wrap;font-size:.95rem}
 
   var GRUPOS = [
     ["cuentos", "📖", "Cuentos"],
-    ["materiales", "🧒", "Material para niños"],
-    ["matprofes", "🧑‍🏫", "Para maestros"],
+    ["materiales", "🧩", "Recursos"],
+    ["matprofes", "🧑‍🏫", "Recursos para maestros"],
     ["maestras", "📋", "Clases completas"]
   ];
   // Las 4 secciones (se eligen en el Panel; si no, se ponen solas según el tipo de material)
@@ -333,10 +333,14 @@ footer nav{display:flex;gap:14px;flex-wrap:wrap;font-size:.95rem}
   var COLORES = ["#2FB36B", "#FF8A1A", "#2E7CF6", "#8B5CF6", "#E5383B", "#D99A00", "#1AA3A3", "#E0457B", "#F25C05", "#5B3DF5"];
   function colorDe(k) { k = Number(k) || 0; return COLORES[((k % COLORES.length) + COLORES.length) % COLORES.length]; }
   function nivelPill(it) { return it.bloq ? '<span class="pill prem">🔒 Premium</span>' : it.prem ? '<span class="pill prem">⭐ Premium</span>' : it.central ? '<span class="pill av">Avanzado</span>' : '<span class="pill mia">De tu congregación</span>'; }
+  // un recurso puede tener varios archivos bajo un mismo título (d.archivos); los antiguos traen solo d.asset
+  function archivosRec(it) { var d = it.d; if (it.col !== "materiales" && it.col !== "matprofes") return []; return (d.archivos || []).filter(function (a) { return a && a.asset; }); }
   function accionesDe(it) {
     var d = it.d;
     if (st.publico) return '<button class="btn sm" data-login="1">🔑 Entrar para descargar</button>';
     if (it.bloq) return '<a class="btn sm" href="/ofrenda">💛 Abrir con un abono</a>';
+    var as = archivosRec(it);
+    if (as.length > 1) return '<ul class="arch" style="width:100%">' + as.map(function (a, i) { var nom = a.nombre || String(a.archivo || "").replace(/\.[^.]+$/, "") || "Archivo " + (i + 1); return '<li id="a-' + esc(a.asset) + '"><span><b>' + (i + 1) + ".</b> " + esc(nom) + (a.tamano ? ' <span class="small muted">' + fmtMB(a.tamano) + "</span>" : "") + "</span>" + botones(a.asset, a.archivo || nom) + "</li>"; }).join("") + "</ul>";
     if (d.asset) return botones(d.asset, d.archivo);
     if (/^https?:\/\//i.test(d.url || "")) return '<a class="btn sec sm" href="' + esc(d.url) + '" target="_blank" rel="noopener">Abrir enlace ↗</a>';
     return '<span class="vacio small">Sin archivo todavía</span>';
@@ -395,7 +399,9 @@ footer nav{display:flex;gap:14px;flex-wrap:wrap;font-size:.95rem}
     var d = it.d, src = d.thumb ? blobUrl(d.thumb) : srcDe(d.portadaMini || d.portada);
     var ico = { materiales: "🧩", matprofes: "🧑‍🏫" }[it.col] || "✨", c = colorDe(String(tituloDe(it)).length);
     var tapa = src ? '<img src="' + esc(src) + '" alt="" loading="lazy">' : '<span class="tapa-gen" style="--g1:' + c + ';--g2:#5B3DF5"><span>' + ico + "</span><b>" + esc(tituloDe(it)) + "</b></span>";
-    var meta = [d.archivo ? esc(ext(d.archivo)) : "", d.tamano ? fmtMB(d.tamano) : ""].filter(Boolean).join(" · ");
+    var nA = archivosRec(it).length || (d.narchivos > 1 ? d.narchivos : 0);
+    var meta = nA > 1 ? nA + " archivos" : [d.archivo ? esc(ext(d.archivo)) : "", d.tamano ? fmtMB(d.tamano) : ""].filter(Boolean).join(" · ");
+    if (it.col === "matprofes") meta = "🧑‍🏫 Solo maestros" + (meta ? " · " + meta : "");
     return '<article class="cl' + (it.bloq ? " bloq" : "") + '" id="i-' + esc(it.col + "-" + it.id) + '"><div class="tapa">' + tapa + '<span class="p">' + nivelPill(it) + '</span></div><div class="cu"><b>' + esc(tituloDe(it)) + "</b>" +
       (d.desc ? '<span class="small muted">' + esc(d.desc) + "</span>" : "") + (meta ? '<span class="small muted">' + meta + "</span>" : "") + '<div class="acts" style="margin-top:auto;display:flex;gap:6px;flex-wrap:wrap">' + accionesDe(it) + "</div></div></article>";
   }
