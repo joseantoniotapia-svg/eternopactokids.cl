@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Eterno Pacto Kids · La escuela dominical en casa</title>
-<meta name="description" content="Eterno Pacto Kids: clases del domingo, cuentos, la Biblia para niños, insignias y retos en familia. Lanzamiento el viernes 4 de diciembre a las 21:00.">
+<meta name="description" content="Eterno Pacto Kids: clases del domingo, cuentos, la Biblia para niños, insignias y retos en familia. Lanzamiento el viernes 11 de diciembre a las 21:00.">
 <meta name="theme-color" content="#5B3DF5">
 <link rel="icon" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Eterno Pacto Kids · ¡Muy pronto!">
-<meta property="og:description" content="La escuela dominical en casa para toda la familia. Lanzamiento: viernes 4 de diciembre, 21:00 (hora de Chile).">
+<meta property="og:description" content="La escuela dominical en casa para toda la familia. Lanzamiento: viernes 11 de diciembre, 21:00 (hora de Chile).">
 <meta property="og:image" content="https://eternopactokids.cl/img/grupo-og.jpg">
 <meta property="og:url" content="https://eternopactokids.cl/">
 <meta name="twitter:card" content="summary_large_image">
@@ -157,7 +157,7 @@ footer nav{display:flex;gap:14px;flex-wrap:wrap;font-size:.95rem}
     <p class="eti espera-txt">Muy pronto</p><p class="eti listo-txt" style="background:#14A05A">¡Ya está aquí!</p>
     <h1 class="espera-txt">La escuela dominical <span>llega a tu casa</span></h1>
     <h1 class="listo-txt">¡Bienvenidos a <span>Eterno Pacto Kids!</span></h1>
-    <p class="fecha espera-txt">Lanzamiento: viernes 4 de diciembre · 21:00 (hora de Chile)</p>
+    <p class="fecha espera-txt">Lanzamiento: viernes 11 de diciembre · 21:00 (hora de Chile)</p>
     <p class="fecha listo-txt">Instálala gratis en tu celular y únete a tu congregación.</p>
     <div class="reloj espera-txt" role="timer" aria-live="off" aria-label="Cuenta regresiva para el lanzamiento">
       <div class="cel"><b id="cd-d">--</b><span>días</span></div><div class="cel"><b id="cd-h">--</b><span>horas</span></div>
@@ -226,7 +226,7 @@ footer nav{display:flex;gap:14px;flex-wrap:wrap;font-size:.95rem}
         <li>En <b>Mi familia</b>, crea un perfil para cada integrante y activa los avisos.</li></ol></article>
     </div>
     <div class="enlace" id="enlace">
-      <div class="espera-txt" style="display:flex;align-items:center;gap:14px"><span class="candado" aria-hidden="true">🔒</span><p>El enlace de instalación aparecerá aquí el viernes 4 de diciembre a las 21:00.</p></div>
+      <div class="espera-txt" style="display:flex;align-items:center;gap:14px"><span class="candado" aria-hidden="true">🔒</span><p>El enlace de instalación aparecerá aquí el viernes 11 de diciembre a las 21:00.</p></div>
       <div class="listo-txt"><p>¡Ya puedes instalarla!</p></div>
       <a class="btn listo-txt" href="/instalar">📲 Instalar la app</a>
     </div>
@@ -250,7 +250,7 @@ footer nav{display:flex;gap:14px;flex-wrap:wrap;font-size:.95rem}
 
 <script>
 (function () {
-  var LANZAMIENTO = new Date("2026-12-04T21:00:00-03:00").getTime();
+  var LANZAMIENTO = new Date("2026-12-11T21:00:00-03:00").getTime();
   var prueba = /[?&]lanzado=1/.test(location.search);
   var $ = function (id) { return document.getElementById(id); };
   var dos = function (n) { return (n < 10 ? "0" : "") + n; };
@@ -276,11 +276,11 @@ footer nav{display:flex;gap:14px;flex-wrap:wrap;font-size:.95rem}
   // Agregar al calendario (.ics)
   $("recordar").addEventListener("click", function () {
     var ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Eterno Pacto Kids//ES", "BEGIN:VEVENT", "UID:lanzamiento@eternopactokids.cl", "DTSTAMP:20261113T000000Z",
-      "DTSTART:20261205T000000Z", "DTEND:20261205T010000Z", "SUMMARY:Lanzamiento de Eterno Pacto Kids", "DESCRIPTION:¡Hoy se lanza la app! Instálala en https://eternopactokids.cl",
+      "DTSTART:20261212T000000Z", "DTEND:20261212T010000Z", "SUMMARY:Lanzamiento de Eterno Pacto Kids", "DESCRIPTION:¡Hoy se lanza la app! Instálala en https://eternopactokids.cl",
       "URL:https://eternopactokids.cl", "BEGIN:VALARM", "TRIGGER:-PT30M", "ACTION:DISPLAY", "DESCRIPTION:En 30 minutos se lanza Eterno Pacto Kids", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
     var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" })); a.download = "lanzamiento-eterno-pacto-kids.ics"; document.body.appendChild(a); a.click(); a.remove();
   });
-  var msg = "📲 ¡Se viene Eterno Pacto Kids! La escuela dominical en casa para toda la familia. Lanzamiento: viernes 4 de diciembre a las 21:00. Mira la cuenta regresiva: https://eternopactokids.cl";
+  var msg = "📲 ¡Se viene Eterno Pacto Kids! La escuela dominical en casa para toda la familia. Lanzamiento: viernes 11 de diciembre a las 21:00. Mira la cuenta regresiva: https://eternopactokids.cl";
   $("compartir").href = "https://wa.me/?text=" + encodeURIComponent(msg);
   $("compartir").target = "_blank"; $("compartir").rel = "noopener";
   // Bienvenida: si hay sesión abierta en la app (mismo sitio), saludamos por el nombre; si ya vino antes, le damos la bienvenida de vuelta
