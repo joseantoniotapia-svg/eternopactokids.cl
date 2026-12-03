@@ -89,6 +89,7 @@ a{color:var(--accent)}
 .vg.bloq .vg-tapa{filter:grayscale(.7);opacity:.6}
 .vg-clase{font-family:var(--display);font-weight:600;color:var(--accent)}
 .vg-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.arch-lista{display:flex;flex-direction:column;align-items:stretch;gap:4px;margin-top:6px;width:100%}.arch-lista .btn{justify-content:flex-start;text-align:left;white-space:normal}
 .bib-web{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--accent-soft);border:2px dashed var(--accent);border-radius:14px;padding:10px 14px}
 .bib-web p{flex:1;min-width:200px;font-size:.92rem}.bib-web .bw-ico{font-size:1.5rem}
 .flecha{min-width:36px;min-height:32px;font-size:.95rem;line-height:1}
@@ -1644,12 +1645,17 @@ function botonesArchivo(asset,nombre,url){
   if(safeUrl(url))return `<a class="btn sm" href="${esc(safeUrl(url))}" target="_blank" rel="noopener noreferrer">Abrir enlace ↗</a>`;
   return `<span class="pill">Sin archivo</span>`;
 }
+/* un recurso puede tener varios archivos (data.archivos); los antiguos traen solo asset */
+const archivosM=m=>{const as=(m.archivos||[]).filter(a=>a&&a.asset);return as.length?as:(m.asset?[{nombre:m.titulo,archivo:m.archivo,asset:m.asset,tamano:m.tamano}]:[]);};
+const nomArch=(a,i)=>a.nombre||String(a.archivo||"").replace(/\.[^.]+$/,"")||"Archivo "+(i+1);
+function botonesVarios(m,col){const as=archivosM(m);if(as.length<2)return "";
+  return `<div class="arch-lista">${as.map((a,i)=>`<button class="btn line sm" data-act="leerMat" data-col="${col}" data-id="${esc(m.id)}" data-i="${i}">📄 ${esc(nomArch(a,i))}</button>`).join("")}</div>`;}
 function filaMaterial(m,col){
-  const cl=m.claseId?S.clases.find(c=>c.id===m.claseId):null;const tipo=m.asset?(extDe(m.archivo)||"pdf").toUpperCase():(safeUrl(m.url)?"Enlace":"");
+  const cl=m.claseId?S.clases.find(c=>c.id===m.claseId):null;const nA=archivosM(m).length;const tipo=nA>1?nA+" archivos":m.asset?(extDe(m.archivo)||"pdf").toUpperCase():(safeUrl(m.url)?"Enlace":"");
   const L=lector();const ok=col==="materiales"&&L&&L.mats[m.id];
   const bl=m._bloqueado&&!(window.EPK&&EPK.super);
   if(bl)return `<div class="item res bloq">${thumbHTML(m)}<span class="grow"><b>${esc(m.titulo)}</b><span class="muted small"><span class="pill sun">Biblioteca central</span>${m.desc?" "+esc(m.desc):""}</span></span><span class="acts">${LOCK}${btnPedir(m,col)}</span></div>`;
-  return `<div class="item res">${thumbHTML(m)}<span class="grow"><b>${ok?"✓ ":""}${esc(m.titulo)}</b><span class="muted small">${pillVis(m)}${m._central?`<span class="pill sun">Biblioteca central</span> `:""}${m._bloqueado?LOCK+" ":""}${tipo?`<span class="pill">${esc(tipo)}</span> `:""}${m.tamano?fmtMB(m.tamano)+" · ":""}${cl?"Clase: "+esc(cl.titulo):""}${m.desc?(cl?" · ":"")+esc(m.desc):""}</span></span><span class="acts">${btnVis(m,col)}<button class="btn sm" data-act="leerMat" data-col="${col}" data-id="${esc(m.id)}">${col==="materiales"?(ok?"Ver otra vez":"Hacer actividad"):"Ver"}</button>${m.asset?`<button class="btn line sm" data-act="bajar" data-asset="${esc(m.asset)}" data-n="${esc(m.archivo||"material.pdf")}">Descargar ↗</button>`:""}${ed()&&!m._central?`<button class="copy" data-act="editMaterial" data-col="${col}" data-id="${esc(m.id)}">Editar</button>`:""}</span></div>`;
+  return `<div class="item res">${thumbHTML(m)}<span class="grow"><b>${ok?"✓ ":""}${esc(m.titulo)}</b><span class="muted small">${pillVis(m)}${m._central?`<span class="pill sun">Biblioteca central</span> `:""}${m._bloqueado?LOCK+" ":""}${tipo?`<span class="pill">${esc(tipo)}</span> `:""}${m.tamano?fmtMB(m.tamano)+" · ":""}${col==="matprofes"?`<span class="pill">🧑‍🏫 Solo maestros</span> `:""}${cl?"Clase: "+esc(cl.titulo):""}${m.desc?(cl?" · ":"")+esc(m.desc):""}</span>${botonesVarios(m,col)}</span><span class="acts">${btnVis(m,col)}<button class="btn sm" data-act="leerMat" data-col="${col}" data-id="${esc(m.id)}">${col==="materiales"?(ok?"Ver otra vez":"Hacer actividad"):"Ver"}</button>${m.asset?`<button class="btn line sm" data-act="bajar" data-asset="${esc(m.asset)}" data-n="${esc(m.archivo||"material.pdf")}">Descargar ↗</button>`:""}${ed()&&!m._central?`<button class="copy" data-act="editMaterial" data-col="${col}" data-id="${esc(m.id)}">Editar</button>`:""}</span></div>`;
 }
 function listaCuentosHTML(){
   const q=ui.buscar.trim().toLowerCase();
@@ -1663,19 +1669,20 @@ function listaCuentosHTML(){
 function bannerBiblioteca(nivel){return `<aside class="bib-web"><span class="bw-ico" aria-hidden="true">📥</span><p><b>Las descargas están en la Biblioteca web.</b> Aquí puedes ver y leer; para guardar los archivos se abre la Biblioteca con tu misma cuenta.</p><a class="btn sm" href="${urlBiblioteca("",nivel)}" target="_blank" rel="noopener">Abrir Biblioteca</a></aside>`;}
 function vRecursos(){
   if(ui.quiz){const c=S.cuentos.find(x=>x.id===QZ.cuento);if(c)return vQuiz(c);ui.quiz=false;}
-  const seg=[["cuentos","Cuentos"],["ninos","Para niños"]].concat(ed()?[["profes","Para profes"]]:[]).concat([["premium","⭐ Premium"]]);
+  const seg=[["cuentos","Cuentos"],["recursos","Recursos"],["premium","⭐ Premium"]];
+  if(ui.rec==="ninos"||ui.rec==="profes")ui.rec="recursos";
   if(!seg.some(x=>x[0]===ui.rec))ui.rec="cuentos";
   if(ui.rec==="premium")return guia("maria","Aquí están los Recursos Premium: material más preparado para maestros y familias. Lo básico siempre será para todos.")+`<div class="seg" role="group" aria-label="Recursos">${seg.map(x=>`<button aria-pressed="${ui.rec===x[0]}" data-act="rec" data-k="${x[0]}">${x[1]}</button>`).join("")}</div>`+bannerBiblioteca("premium")+vPremium();
   let out=guia("maria","El amor también se demuestra. Aquí están los cuentos de cada semana y los materiales para descargar.")+`<div class="seg" role="group" aria-label="Recursos">${seg.map(x=>`<button aria-pressed="${ui.rec===x[0]}" data-act="rec" data-k="${x[0]}">${x[1]}</button>`).join("")}</div>`;
   /* Visor: la app solo muestra lo que hay y si tienes acceso; las descargas están en la Biblioteca web
      y el material se carga desde el Panel de la Biblioteca central */
   out+=bannerBiblioteca();
-  if(ui.rec!=="profes")out+=lectorBar("Agrega tu nombre para llevar la cuenta de tus lecturas.");
-  const col=ui.rec==="cuentos"?"cuentos":ui.rec==="profes"?"matprofes":"materiales";
-  const tit={cuentos:"📖 Cuentos semanales",materiales:"🧒 Material para niños",matprofes:"🧑‍🏫 Material para maestros"}[col];
-  const xs=[...S[col]].filter(x=>!x._central||x._vis!==false||ed()).sort(col==="cuentos"?(a,b)=>(a.numero||0)-(b.numero||0):(a,b)=>String(a.titulo||"").localeCompare(String(b.titulo||""),"es"));
+  out+=lectorBar("Agrega tu nombre para llevar la cuenta de tus lecturas.");
+  const cols=ui.rec==="cuentos"?["cuentos"]:["materiales"].concat(ed()?["matprofes"]:[]);
+  const tit=ui.rec==="cuentos"?"📖 Cuentos semanales":"🧩 Recursos";
+  const xs=cols.flatMap(c=>S[c].map(x=>[x,c])).filter(([x])=>!x._central||x._vis!==false||ed()).sort(ui.rec==="cuentos"?([a],[b])=>(a.numero||0)-(b.numero||0):([a],[b])=>String(a.titulo||"").localeCompare(String(b.titulo||""),"es"));
   out+=`<div class="sec-h"><h2>${tit}</h2><span class="pill">${xs.length}</span></div>`;
-  out+=xs.length?`<div class="vgrid">${xs.map(x=>tarjetaVisor(x,col)).join("")}</div>`:emptyBox("Aún no hay material aquí","Pronto aparecerá el material de la Biblioteca central.","");
+  out+=xs.length?`<div class="vgrid">${xs.map(([x,c])=>tarjetaVisor(x,c)).join("")}</div>`:emptyBox("Aún no hay recursos aquí","Pronto aparecerán los recursos de la Biblioteca central.","");
   return out;
 }
 /* nombre de la clase o parábola de un cuento: el del Panel, o el de la clase de la Biblioteca con ese número / ficha */
@@ -1687,12 +1694,13 @@ function tarjetaVisor(x,col){
   const L=lector();const leido=col==="cuentos"?L&&L.cuentos[x.id]:col==="materiales"&&L&&L.mats[x.id];
   const bl=x._bloqueado&&!(window.EPK&&EPK.super);const prem=(x.plan||"gratis")!=="gratis";
   const tapa=x.thumb?`<img src="${esc(blobUrl(x.thumb))}" alt="" loading="lazy">`:`<span class="vg-ico" aria-hidden="true">${col==="cuentos"?"📖":col==="matprofes"?"🧑‍🏫":"🧩"}</span>`;
-  const cn=col==="cuentos"?claseDeCuento(x):"";
-  const sub=col==="cuentos"?(x.clase!=null?`Clase ${esc(x.clase)} · Cuento ${esc(x.parte)}`:`Cuento ${esc(x.numero??"")}`)+(cn?`<br><b class="vg-clase">📚 ${esc(cn)}</b>`:""):esc(x.desc||"");
+  const cn=col==="cuentos"?claseDeCuento(x):"";const nA=col==="cuentos"?0:archivosM(x).length;
+  const sub=col==="cuentos"?(x.clase!=null?`Clase ${esc(x.clase)} · Cuento ${esc(x.parte)}`:`Cuento ${esc(x.numero??"")}`)+(cn?`<br><b class="vg-clase">📚 ${esc(cn)}</b>`:""):(col==="matprofes"?"🧑‍🏫 Solo maestros":"")+(col==="matprofes"&&(x.desc||nA>1)?" · ":"")+esc(x.desc||"")+(nA>1?(x.desc?" · ":"")+nA+" archivos":"");
   const etiqueta=bl?`<span class="pill lock">🔒 ${prem?"Premium":"Bloqueado"}</span>`:leido?`<span class="pill leaf">✓ Leído</span>`:prem?`<span class="pill sun">⭐ Premium</span>`:"";
   let acc;
   if(bl)acc=prem?`<button class="btn sm" data-act="irOfrenda">Cómo obtenerlo</button>`:btnPedir(x,col);
   else if(col==="cuentos")acc=x.asset?`<button class="btn sm" data-act="leerCuento" data-id="${esc(x.id)}">${leido?"Leer otra vez":"Leer"}</button>${preguntasDe(x).length?`<button class="btn ghost sm" data-act="quiz" data-id="${esc(x.id)}">Preguntas</button>`:""}`:`<span class="pill">Sin archivo</span>`;
+  else if(nA>1)acc=botonesVarios(x,col);
   else acc=(x.asset||safeUrl(x.url))?`<button class="btn sm" data-act="leerMat" data-col="${col}" data-id="${esc(x.id)}">${col==="materiales"?(leido?"Ver otra vez":"Hacer actividad"):"Ver"}</button>`:`<span class="pill">Sin archivo</span>`;
   return `<article class="vg${bl?" bloq":""}"><span class="vg-tapa">${tapa}</span><b>${esc(x.titulo||x.nombre||"Material")}</b><span class="muted small">${sub}</span>${etiqueta}<div class="vg-acts">${acc}</div></article>`;
 }
@@ -1732,7 +1740,7 @@ function formCuento(c){
 }
 function formMaterial(col,m){
   const opts=[["","Sin clase asociada"]].concat(clasesOrd().map(c=>[c.id,fLarga(c.fecha)+" · "+c.titulo]));
-  openForm({titulo:(m?"Editar":"Subir")+(col==="matprofes"?" material para profes":" material para niños"),
+  openForm({titulo:(m?"Editar":"Subir")+(col==="matprofes"?" recurso para maestros":" recurso"),
     ayuda:"Formatos: PDF, Word, PowerPoint, Excel, imagen, audio o video, hasta 50 MB.",datos:m||{},
     campos:[{k:"titulo",label:"Nombre",req:true,ph:"Hoja para colorear: el arca de Noé"},{k:"desc",label:"Descripción",type:"textarea"},{k:"claseId",label:"Clase",type:"select",opts},
       ...(col==="materiales"?[{k:"visible",label:"¿Las familias lo ven?",type:"select",opts:[["si","Sí"],["no","No, por ahora oculto"]]},{k:"publicar",label:"Mostrar desde (opcional)",type:"date"}]:[]),
@@ -2872,7 +2880,9 @@ document.addEventListener("click",async e=>{
     case "ckCerrar":checkin=null;render();break;
     case "visCentral":{const col=b.dataset.col;const x=S[col].find(y=>y.id===id);if(x)formVisCentral(col,x);break;}
     case "pedirAcceso":{const col=b.dataset.col;const x=S[col].find(y=>y.id===id);if(x&&window.EPKX)EPKX.pedir(col,x);break;}
-    case "leerMat":{const col=b.dataset.col;const m=S[col].find(x=>x.id===id);if(m)abrirLector({titulo:m.titulo,asset:m.asset,archivo:m.archivo,url:m.url,onDone:col==="materiales"?()=>terminar("mats",m.id):null});break;}
+    case "leerMat":{const col=b.dataset.col;const m=S[col].find(x=>x.id===id);if(!m)break;const as=archivosM(m);const a=b.dataset.i!=null?as[Number(b.dataset.i)]:null;
+      if(a)abrirLector({titulo:m.titulo+(as.length>1?" · "+nomArch(a,Number(b.dataset.i)):""),asset:a.asset,archivo:a.archivo,url:null,onDone:col==="materiales"?()=>terminar("mats",m.id):null});
+      else abrirLector({titulo:m.titulo,asset:m.asset,archivo:m.archivo,url:m.url,onDone:col==="materiales"?()=>terminar("mats",m.id):null});break;}
     case "planTog":{const L=lector();if(!L)break;const i=b.dataset.i;if(L.plan[i]){delete L.plan[i];bibSave();render();}else{quienesLeyeron(ns=>acreditar("plan",i,ns));}break;}
     case "marcarCap":{const L=lector();if(!L)break;const k=selRef.libro+" "+selRef.cap;if(L.leidos[k])delete L.leidos[k];else{L.leidos[k]=new Date().toISOString();toast("Capítulo marcado");ptsActividad("leidos",k,[BIB.actual]);}bibSave();render();break;}
     case "nuevoFav":openForm({titulo:"Marcar versículo",ayuda:"Copia el versículo desde la Biblia y elige un color.",datos:{ref:refActual(),color:"sun"},

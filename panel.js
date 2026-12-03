@@ -16,12 +16,12 @@
   const ROLN = { admin: "Administrador", maestro: "Maestro", familia: "Familia" };
   const PTS = { presente: 10, versiculo: 15, biblia: 5, tarea: 10 };
   const REGIONES = ["Arica y Parinacota", "Tarapacá", "Antofagasta", "Atacama", "Coquimbo", "Valparaíso", "Metropolitana", "O'Higgins", "Maule", "Ñuble", "Biobío", "La Araucanía", "Los Ríos", "Los Lagos", "Aysén", "Magallanes"];
-  const COLN = { clases: "Clases", cuentos: "Cuentos", materiales: "Material niños", matprofes: "Material profes", muro: "Muro", biblicos: "Personajes bíblicos", links: "Enlaces", contactos: "Contactos", premios: "Premios", compromisos: "Cartas", parabolas: "Parábolas", ninos: "Niños", asistencia: "Asistencia", bonos: "Puntos extra", libro: "Libro de clases", config: "Configuración" };
+  const COLN = { clases: "Clases", cuentos: "Cuentos", materiales: "Recursos (niños y familias)", matprofes: "Recursos (solo maestros)", muro: "Muro", biblicos: "Personajes bíblicos", links: "Enlaces", contactos: "Contactos", premios: "Premios", compromisos: "Cartas", parabolas: "Parábolas", ninos: "Niños", asistencia: "Asistencia", bonos: "Puntos extra", libro: "Libro de clases", config: "Configuración" };
   const MODERABLES = ["muro", "materiales", "matprofes", "cuentos", "biblicos", "links", "contactos", "clases", "premios", "compromisos", "parabolas"];
 
   const D = { comunidades: [], usuarios: [], docs: [], familias: [], miembros: [], planes: [], excepciones: [], foros: [], mensajes: [], solicitudes: [] };
   const NIVN = { todos: "Todos los usuarios", miembros: "Miembros", equipo: "Maestros y admins", admins: "Solo administradores", super: "Solo súper admin" };
-  const CENTRAL_COLS = [["cuentos", "Cuentos"], ["materiales", "Material niños"], ["matprofes", "Material profes"], ["biblicos", "Personajes"], ["parabolas", "Museo"]];
+  const CENTRAL_COLS = [["cuentos", "Cuentos"], ["materiales", "Recursos (todos)"], ["matprofes", "Recursos (maestros)"], ["biblicos", "Personajes"], ["parabolas", "Museo"]];
   const ui = { tab: "resumen", com: null, buscar: "", bib: "cuentos", modCol: "", modCom: "", subida: null, matCol: "cuentos", foroCom: "" };
   let yo = null;
 
@@ -86,6 +86,13 @@
   /* ---------- cálculos ---------- */
   const congregaciones = () => D.comunidades.filter((c) => c.id !== CENTRAL);
   const docsDe = (cid, col) => D.docs.filter((d) => d.comunidad_id === cid && (!col || d.col === col));
+  /* "Recursos" reúne lo que antes era Material para niños (col materiales) y Material para profes (col matprofes):
+     a quién va dirigido se guarda en su colección, y cada recurso puede tener varios archivos (data.archivos) */
+  const RECURSOS = ["materiales", "matprofes"];
+  const enBib = (x) => x.col === ui.bib || (ui.bib === "recursos" && RECURSOS.includes(x.col));
+  const docBib = (id) => D.docs.find((x) => x.comunidad_id === CENTRAL && enBib(x) && x.id === id);
+  const archivosRec = (d) => { const as = (d.archivos || []).filter((a) => a && a.asset); return as.length ? as : d.asset ? [{ nombre: d.titulo || "", archivo: d.archivo, asset: d.asset, tamano: d.tamano }] : []; };
+  const conArchivos = (d, as) => { const x = { ...d, archivos: as }; const p = as[0]; if (p) { x.asset = p.asset; x.archivo = p.archivo; x.tamano = p.tamano; } else { delete x.asset; delete x.archivo; delete x.tamano; } return x; };
   const nombreCom = (cid) => cid === CENTRAL ? "Biblioteca central" : ((D.comunidades.find((c) => c.id === cid) || {}).nombre || "–");
   const usuario = (id) => D.usuarios.find((u) => u.user_id === id);
   function lectoresDe(fam) { const l = (fam && fam.data && fam.data.lectores) || {}; return Object.entries(l).map(([n, o]) => ({ nombre: n, rol: o.rol || "", cuentos: nK(o.cuentos), historias: nK(o.plan), capitulos: nK(o.leidos), actividades: nK(o.mats), insignias: nK(o.insignias), versiculos: (o.favs || []).length })); }
@@ -524,32 +531,41 @@
   function claseDeCuentoP(d) { const n = d.data.clase != null ? Number(d.data.clase) : Number(d.data.numero) > 0 ? Math.floor((Number(d.data.numero) - 1) / 2) + 1 : null; if (!n) return "";
     const m = D.docs.find((x) => x.comunidad_id === CENTRAL && x.col === "maestras" && Number(x.data.numero) === n); return m ? String(m.data.titulo || m.data.nombre || "").trim() : ""; }
   function vBiblioteca() {
-    const seg = [["maestras", "Clases"], ["cuentos", "Cuentos"], ["materiales", "Material para niños"], ["matprofes", "Material para profes"], ["biblicos", "Personajes bíblicos"], ["parabolas", "Museo Bíblico"], ["laminas", "Álbum (láminas)"]];
+    const seg = [["maestras", "Clases"], ["cuentos", "Cuentos"], ["recursos", "Recursos"], ["biblicos", "Personajes bíblicos"], ["parabolas", "Museo Bíblico"], ["laminas", "Álbum (láminas)"]];
     if (ui.bib === "maestras") return vMaestras(seg);
     if (ui.bib === "laminas") return vLaminas(seg);
     if (ui.bib === "biblicos" || ui.bib === "parabolas") return vFichas(seg);
-    const items = docsDe(CENTRAL, ui.bib).sort((a, b) => ui.bib === "cuentos" ? (a.data.numero || 0) - (b.data.numero || 0) : (a.actualizado < b.actualizado ? 1 : -1));
+    if (ui.bib === "materiales" || ui.bib === "matprofes") ui.bib = "recursos";
+    const rec = ui.bib === "recursos";
+    const items = D.docs.filter((x) => x.comunidad_id === CENTRAL && enBib(x)).sort((a, b) => ui.bib === "cuentos" ? (a.data.numero || 0) - (b.data.numero || 0) : (a.actualizado < b.actualizado ? 1 : -1));
     const pg = ui.subida;
     return `<div class="head"><div><p class="eyebrow">Para todas las congregaciones</p><h1>Biblioteca central</h1></div></div>
-    <p class="muted">Lo que subas aquí aparece en la app de <b>todas</b> las congregaciones, marcado como "Biblioteca central". El material para profes solo lo ven maestros y administradores. Con "Libera desde" puedes dejar programado que un material se abra solo en una fecha. Con la columna "Plan" decides qué permiso lo libera: lo <b>Inicial</b> lo ven todas; lo <b>Avanzado</b> o <b>Completo</b> aparece con candado en las congregaciones con un permiso menor. En cada congregación puedes hacer excepciones.</p>
+    <p class="muted">Lo que subas aquí aparece en la app de <b>todas</b> las congregaciones, marcado como "Biblioteca central". Los recursos marcados "Solo maestros" los ven solo maestros y administradores. Cada recurso puede tener varios archivos bajo un mismo título. Con "Libera desde" puedes dejar programado que un material se abra solo en una fecha. Con la columna "Plan" decides qué permiso lo libera: lo <b>Inicial</b> lo ven todas; lo <b>Avanzado</b> o <b>Completo</b> aparece con candado en las congregaciones con un permiso menor. En cada congregación puedes hacer excepciones.</p>
     <div class="row between"><div class="seg" role="group" aria-label="Tipo de material">${seg.map(([k, n]) => `<button aria-pressed="${ui.bib === k}" data-bib="${k}">${n}</button>`).join("")}</div>
     ${ui.bib === "cuentos" ? (() => { const n = docsDe(CENTRAL, "cuentos").filter((d) => !d.data.claseNombre && claseDeCuentoP(d)).length; return n ? `<button class="btn sm" data-act="nombresParabola">📚 Poner el nombre de la parábola desde Clases (${n})</button>` : ""; })() : ""}<button class="btn ghost sm" data-act="miniaturas">Crear miniaturas que faltan (${D.docs.filter((d) => d.comunidad_id === CENTRAL && ["cuentos", "materiales", "matprofes"].includes(d.col) && d.data.asset && !d.data.thumb).length})</button></div>
-    <label class="drop" id="drop" for="files"><b>Arrastra aquí los archivos o toca para elegirlos</b><span class="muted small">${ui.bib === "cuentos" ? "PDF de hasta 50 MB. Si el nombre es como \"Clase01-Cuento2-Título.pdf\" se ordenan por clase y cuento (Clase 1: 1 y 2, Clase 2: 3 y 4…). Si solo trae un número (\"N°12 - El arca de Noé.pdf\") se usa como número del cuento. Si ese número ya existe, se reemplaza." : "PDF, Word, PowerPoint, Excel, imágenes, audio o video de hasta 50 MB. El nombre del archivo será el título; puedes editarlo después."}</span>
+    ${rec ? `<div class="row" style="gap:14px;flex-wrap:wrap;margin:6px 0"><label class="small"><b>Quién lo ve:</b> <select class="inp" id="recPara" aria-label="Quién ve los recursos que subas"><option value="materiales" ${ui.recPara !== "matprofes" ? "selected" : ""}>👧 Niños, familias y maestros</option><option value="matprofes" ${ui.recPara === "matprofes" ? "selected" : ""}>🧑‍🏫 Solo maestros</option></select></label>
+      <label class="small"><input type="checkbox" id="recJunto" ${ui.recJunto ? "checked" : ""}> Subir los archivos elegidos como <b>un solo recurso</b> (un título con varios archivos)</label></div>` : ""}
+    <label class="drop" id="drop" for="files"><b>Arrastra aquí los archivos o toca para elegirlos</b><span class="muted small">${ui.bib === "cuentos" ? "PDF de hasta 50 MB. Si el nombre es como \"Clase01-Cuento2-Título.pdf\" se ordenan por clase y cuento (Clase 1: 1 y 2, Clase 2: 3 y 4…). Si solo trae un número (\"N°12 - El arca de Noé.pdf\") se usa como número del cuento. Si ese número ya existe, se reemplaza." : "PDF, Word, PowerPoint, Excel, imágenes, audio o video de hasta 50 MB. El nombre del archivo será el título; puedes editarlo después. Para sumar archivos a un recurso que ya existe usa «+ Agregar archivo» en su fila."}</span>
       <input type="file" id="files" multiple accept="${ui.bib === "cuentos" ? "application/pdf,.pdf" : ACEPTA}" hidden><span class="btn" style="align-self:center;margin-top:6px">📎 Elegir archivos para subir</span></label>
     ${pg ? `<section class="card"><b>${pg.hecho < pg.total ? `${pg.txt || "Subiendo"} ${pg.hecho} de ${pg.total}…` : `Listo: ${pg.total - pg.errores.length} de ${pg.total} ${pg.txt ? "con miniatura" : "subidos"}`}</b><div class="prog"><i style="width:${(pg.hecho / pg.total) * 100}%"></i></div>${pg.errores.length ? `<p class="small" style="color:var(--rose)">${pg.errores.map(esc).join("<br>")}</p>` : ""}</section>` : ""}
-    ${items.length ? `<div class="tbl"><table><thead><tr>${ui.bib === "cuentos" ? '<th class="num">N°</th>' : ""}<th></th><th>Título</th><th>Plan y sección</th><th>Libera desde</th><th>Archivo</th><th>Subido</th><th></th></tr></thead><tbody>
+    ${items.length ? `<div class="tbl"><table><thead><tr>${ui.bib === "cuentos" ? '<th class="num">N°</th>' : ""}<th></th><th>Título</th><th>Plan y sección</th><th>Libera desde</th><th>${rec ? "Archivos" : "Archivo"}</th><th>Subido</th><th></th></tr></thead><tbody>
     ${items.map((d, i) => `<tr>${ui.bib === "cuentos" ? `<td class="num"><div class="mover"><button class="flecha" data-mover="-1" data-id="${esc(d.id)}" ${i === 0 ? "disabled" : ""} aria-label="Subir ${esc(d.data.titulo || "cuento")}">▲</button><input class="inp" style="width:64px;text-align:right" type="number" data-edit="numero" data-id="${esc(d.id)}" value="${esc(d.data.numero ?? "")}" aria-label="Número"><button class="flecha" data-mover="1" data-id="${esc(d.id)}" ${i === items.length - 1 ? "disabled" : ""} aria-label="Bajar ${esc(d.data.titulo || "cuento")}">▼</button></div></td>` : ""}
       <td>${d.data.thumb ? `<img class="thumb" src="${esc(blobUrl(d.data.thumb))}" alt="" loading="lazy">` : '<span class="thumb vacio">PDF</span>'}</td>
       <td><input class="inp" style="width:100%;min-width:200px" data-edit="titulo" data-id="${esc(d.id)}" value="${esc(d.data.titulo || "")}" aria-label="Título">${ui.bib === "cuentos" ? `<input class="inp" style="width:100%;min-width:200px;margin-top:4px" data-edit="claseNombre" data-id="${esc(d.id)}" value="${esc(d.data.claseNombre || "")}" placeholder="${esc(claseDeCuentoP(d) ? "Sugerido: " + claseDeCuentoP(d) : "Clase / parábola (ej: El sembrador)")}" aria-label="Clase o parábola a la que corresponde">` : ""}</td>
-      <td>${planSelect(`data-plan="${esc(d.id)}" aria-label="Plan que lo libera"`, d.data.plan)}<select class="inp" style="margin-top:4px" data-catp="${esc(d.id)}" aria-label="Sección de la Biblioteca" title="Sección de la Biblioteca">${CAT_PREMIUM.map(([k, n]) => `<option value="${k}" ${k === seccionDe(ui.bib, d.data.catPremium) ? "selected" : ""}>${n}</option>`).join("")}</select>${ui.bib === "cuentos" ? `<div><button class="link" data-preg="${esc(d.id)}">Preguntas (${(d.data.preguntas || []).length})</button></div>` : ""}</td>
+      <td>${planSelect(`data-plan="${esc(d.id)}" aria-label="Plan que lo libera"`, d.data.plan)}<select class="inp" style="margin-top:4px" data-catp="${esc(d.id)}" aria-label="Sección de la Biblioteca" title="Sección de la Biblioteca">${CAT_PREMIUM.map(([k, n]) => `<option value="${k}" ${k === seccionDe(ui.bib, d.data.catPremium) ? "selected" : ""}>${n}</option>`).join("")}</select>${ui.bib === "cuentos" ? `<div><button class="link" data-preg="${esc(d.id)}">Preguntas (${(d.data.preguntas || []).length})</button></div>` : ""}${rec ? `<select class="inp" style="margin-top:4px" data-para="${esc(d.id)}" aria-label="Quién lo ve"><option value="materiales" ${d.col === "materiales" ? "selected" : ""}>👧 Todos</option><option value="matprofes" ${d.col === "matprofes" ? "selected" : ""}>🧑‍🏫 Solo maestros</option></select>` : ""}</td>
       <td><input class="inp" type="date" data-libdesde="${esc(d.id)}" value="${esc(d.data.libera_desde || "")}" aria-label="Liberar desde"></td>
-      <td class="small">${d.data.asset ? `<a href="${esc(blobUrl(d.data.asset))}" target="_blank" rel="noopener">${esc(d.data.archivo || "Abrir")}</a> <span class="muted">${fmtMB(d.data.tamano)}</span>` : (d.data.url ? `<a href="${esc(d.data.url)}" target="_blank" rel="noopener">Enlace</a>` : "–")}</td>
-      <td class="small">${fmtFecha(d.actualizado)}</td><td><button class="btn danger sm" data-borrar="${esc(d.id)}" data-col="${esc(ui.bib)}" data-com="${CENTRAL}">Eliminar</button></td></tr>
+      <td class="small">${rec ? archivosCelda(d) : d.data.asset ? `<a href="${esc(blobUrl(d.data.asset))}" target="_blank" rel="noopener">${esc(d.data.archivo || "Abrir")}</a> <span class="muted">${fmtMB(d.data.tamano)}</span>` : (d.data.url ? `<a href="${esc(d.data.url)}" target="_blank" rel="noopener">Enlace</a>` : "–")}</td>
+      <td class="small">${fmtFecha(d.actualizado)}</td><td><button class="btn danger sm" data-borrar="${esc(d.id)}" data-col="${esc(d.col)}" data-com="${CENTRAL}">Eliminar</button></td></tr>
       ${ui.preg === d.id ? `<tr><td colspan="9"><div class="preg-ed"><label for="pregTxt"><b>Preguntas para después de leer "${esc(d.data.titulo || "")}"</b></label>
         <textarea class="inp" id="pregTxt" rows="6" placeholder="¿Quién encontró a la ovejita? | Sara | Simón | Mateo">${esc((d.data.preguntas || []).map((q) => [q.p, q.ok, ...(q.malas || [])].join(" | ")).join("\n"))}</textarea>
         <p class="muted small">Una pregunta por línea: pregunta | respuesta correcta | respuestas incorrectas (hasta 3), separadas por |</p>
         <div class="row"><button class="btn sm" data-guardarpreg="${esc(d.id)}">Guardar preguntas</button><button class="btn ghost sm" data-preg="">Cerrar</button></div></div></td></tr>` : ""}`).join("")}
-    </tbody></table></div><p class="muted small">Los cambios de número o título se guardan al salir de la casilla.</p>` : `<p class="empty">Aún no hay ${ui.bib === "cuentos" ? "cuentos" : "material"} en la biblioteca central.</p>`}`;
+    </tbody></table></div><p class="muted small">Los cambios de número o título se guardan al salir de la casilla.</p>` : `<p class="empty">Aún no hay ${ui.bib === "cuentos" ? "cuentos" : "recursos"} en la biblioteca central.</p>`}`;
+  }
+  function archivosCelda(d) {
+    const as = archivosRec(d.data);
+    return `<ol class="small" style="margin:0;padding-left:18px">${as.map((a, i) => `<li style="margin-bottom:3px"><a href="${esc(blobUrl(a.asset))}" target="_blank" rel="noopener">${esc(a.archivo || a.nombre || "Archivo " + (i + 1))}</a> <span class="muted">${fmtMB(a.tamano)}</span> ${as.length > 1 ? `<button class="link" data-quitarch="${esc(d.id)}" data-i="${i}" aria-label="Quitar ${esc(a.archivo || "archivo")}">Quitar</button>` : ""}</li>`).join("")}</ol>
+      <label class="btn ghost sm" style="margin-top:4px">+ Agregar archivo<input type="file" multiple hidden accept="${ACEPTA}" data-addarch="${esc(d.id)}"></label>`;
   }
 
   function vModeracion() {
@@ -571,7 +587,7 @@
     const d = D.docs.find((x) => x.comunidad_id === cid && x.col === col && x.id === id);
     const { error } = await sb.from("docs").delete().eq("comunidad_id", cid).eq("col", col).eq("id", id);
     if (error) throw error;
-    const files = [d && d.data.asset, d && d.data.thumb, ...((d && d.data.fotos) || [])].filter(Boolean);
+    const files = [...new Set([d && d.data.asset, d && d.data.thumb, ...((d && d.data.fotos) || []), ...(d && RECURSOS.includes(d.col) ? (d.data.archivos || []).map((a) => a && a.asset) : [])].filter(Boolean))];
     if (files.length) await sb.storage.from(BUCKET).remove(files);
     D.docs = D.docs.filter((x) => x !== d);
   }
@@ -613,6 +629,8 @@
     files = todos.filter((f) => TIPOS[(f.name.split(".").pop() || "").toLowerCase()] && (ui.bib !== "cuentos" || /\.pdf$/i.test(f.name)));
     if (!files.length) { toast("Esos archivos no se pueden subir aquí. " + (ui.bib === "cuentos" ? "Los cuentos deben ser PDF." : "Usa PDF, Word, PowerPoint, Excel, imagen, audio o video.")); return; }
     if (files.length < todos.length) toast((todos.length - files.length) + " archivo(s) se omitieron por formato");
+    const colDest = ui.bib === "recursos" ? (ui.recPara === "matprofes" ? "matprofes" : "materiales") : ui.bib;
+    if (ui.bib === "recursos" && ui.recJunto && files.length > 1) return subirRecursoJunto(files, colDest);
     ui.subida = { hecho: 0, total: files.length, errores: [] }; render();
     for (const f of files) {
       try {
@@ -640,14 +658,46 @@
         } else {
           id = crypto.randomUUID().replace(/-/g, "").slice(0, 20);
           data = { titulo: base.replace(/[_-]+/g, " ").trim(), asset: path, thumb, archivo: f.name, tamano: f.size, fecha: new Date().toISOString().slice(0, 10) };
+          if (RECURSOS.includes(colDest)) data.archivos = [{ nombre: data.titulo, archivo: f.name, asset: path, tamano: f.size }];
         }
-        const { error: e2 } = await sb.from("docs").upsert({ comunidad_id: CENTRAL, col: ui.bib, id, data, actualizado: new Date().toISOString() });
+        const { error: e2 } = await sb.from("docs").upsert({ comunidad_id: CENTRAL, col: colDest, id, data, actualizado: new Date().toISOString() });
         if (e2) throw e2;
-        D.docs = D.docs.filter((d) => !(d.comunidad_id === CENTRAL && d.col === ui.bib && d.id === id));
-        D.docs.push({ comunidad_id: CENTRAL, col: ui.bib, id, data, actualizado: new Date().toISOString() });
+        D.docs = D.docs.filter((d) => !(d.comunidad_id === CENTRAL && d.col === colDest && d.id === id));
+        D.docs.push({ comunidad_id: CENTRAL, col: colDest, id, data, actualizado: new Date().toISOString() });
       } catch (e) { ui.subida.errores.push(f.name + ": " + (e.message || e)); }
       ui.subida.hecho++; render();
     }
+  }
+  /* varios archivos elegidos juntos → un solo recurso con un título */
+  async function subirRecursoJunto(files, col) {
+    ui.subida = { hecho: 0, total: files.length, errores: [] }; render();
+    const as = []; let thumb = null;
+    for (const f of files) {
+      try { const { path, ext } = await subirArchivoCentral(f); if (!thumb) thumb = await miniatura(f, ext); as.push({ nombre: f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim(), archivo: f.name, asset: path, tamano: f.size }); }
+      catch (e) { ui.subida.errores.push(f.name + ": " + (e.message || e)); }
+      ui.subida.hecho++; render();
+    }
+    if (!as.length) return;
+    const id = crypto.randomUUID().replace(/-/g, "").slice(0, 20);
+    const data = conArchivos({ titulo: as[0].nombre, thumb, fecha: new Date().toISOString().slice(0, 10) }, as);
+    const ahora = new Date().toISOString();
+    const { error } = await sb.from("docs").upsert({ comunidad_id: CENTRAL, col, id, data, actualizado: ahora }); if (error) { err(error); return; }
+    D.docs.push({ comunidad_id: CENTRAL, col, id, data, actualizado: ahora }); toast("Recurso creado con " + as.length + " archivos. Cámbiale el título si quieres."); render();
+  }
+  async function guardarRecurso(d, data) {
+    const ahora = new Date().toISOString();
+    const { error } = await sb.from("docs").update({ data, actualizado: ahora }).eq("comunidad_id", CENTRAL).eq("col", d.col).eq("id", d.id); if (error) throw error;
+    d.data = data; d.actualizado = ahora;
+  }
+  async function agregarArchivosRecurso(d, files) {
+    ui.subida = { hecho: 0, total: files.length, errores: [] }; render();
+    const as = archivosRec(d.data).slice(); let thumb = d.data.thumb || null;
+    for (const f of files) {
+      try { const { path, ext } = await subirArchivoCentral(f); if (!thumb) thumb = await miniatura(f, ext); as.push({ nombre: f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim(), archivo: f.name, asset: path, tamano: f.size }); }
+      catch (e) { ui.subida.errores.push(f.name + ": " + (e.message || e)); }
+      ui.subida.hecho++; render();
+    }
+    await guardarRecurso(d, conArchivos({ ...d.data, thumb }, as)); toast("Archivos agregados a «" + (d.data.titulo || "recurso") + "»"); render();
   }
   function csv() {
     const rows = [["Nombre", "Correo", "Congregaciones", "Registro", "Último ingreso", "Estado"]].concat(D.usuarios.map((u) => [u.nombre || "", u.email || "", (u.comunidades || []).map((c) => c.nombre + " (" + (ROLN[c.rol] || c.rol) + ")").join("; "), fmtFecha(u.creado), fmtFechaHora(u.ultimo_ingreso), u.suspendido ? "Suspendido" : "Activo"]));
@@ -662,6 +712,11 @@
     try {
       if (b.dataset.tab) { ui.tab = b.dataset.tab; ui.com = null; ui.buscar = ""; render(); window.scrollTo(0, 0); return; }
       if (b.dataset.com && b.tagName === "TR") { ui.com = b.dataset.com; render(); window.scrollTo(0, 0); return; }
+      if (b.dataset.quitarch) {
+        if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "¿Quitar?"; return; }
+        const d = docBib(b.dataset.quitarch); if (!d) return; const as = archivosRec(d.data).slice(); const [q] = as.splice(Number(b.dataset.i), 1); if (!q || !as.length) return;
+        await guardarRecurso(d, conArchivos(d.data, as)); if (q.asset) await sb.storage.from(BUCKET).remove([q.asset]); toast("Archivo quitado"); render(); return;
+      }
       if (b.dataset.bib) { ui.bib = b.dataset.bib; ui.subida = null; ui.maestra = null; ui.ficha = null; render(); return; }
       if (b.dataset.mover) {
         // ▲ ▼ en Cuentos: intercambia el número con el cuento vecino
@@ -792,6 +847,15 @@
     const t = e.target;
     try {
       if (t.id === "files") { const fs = [...t.files]; t.value = ""; subir(fs); return; }
+      if (t.id === "recPara") { ui.recPara = t.value; return; }
+      if (t.id === "recJunto") { ui.recJunto = t.checked; return; }
+      if (t.dataset.addarch) { const fs = [...t.files]; t.value = ""; const d = docBib(t.dataset.addarch); if (d && fs.length) await agregarArchivosRecurso(d, fs); return; }
+      if (t.dataset.para) {
+        const d = docBib(t.dataset.para); if (!d || d.col === t.value) return; const ahora = new Date().toISOString();
+        const { error } = await sb.from("docs").upsert({ comunidad_id: CENTRAL, col: t.value, id: d.id, data: d.data, actualizado: ahora }); if (error) throw error;
+        const { error: e2 } = await sb.from("docs").delete().eq("comunidad_id", CENTRAL).eq("col", d.col).eq("id", d.id); if (e2) throw e2;
+        d.col = t.value; d.actualizado = ahora; toast(t.value === "matprofes" ? "Ahora solo lo ven maestros" : "Ahora lo ven niños, familias y maestros"); render(); return;
+      }
       if (t.id === "mFiles") { const fs = [...t.files]; t.value = ""; subirArchivosMaestra(fs); return; }
       if (t.id === "mPortada") {
         const f = t.files[0]; t.value = ""; if (!f) return; const d = D.docs.find((x) => x.comunidad_id === CENTRAL && x.col === "maestras" && x.id === ui.maestra); if (!d) return;
@@ -836,9 +900,9 @@
         D.comunidades.find((c) => c.id === t.dataset.vence).plan_hasta = t.value || null; toast(t.value ? "Vencimiento guardado" : "Sin vencimiento"); render(); return;
       }
       if (t.dataset.libdesde) {
-        const d = D.docs.find((x) => x.comunidad_id === CENTRAL && x.col === ui.bib && x.id === t.dataset.libdesde); if (!d) return;
+        const d = docBib(t.dataset.libdesde); if (!d) return;
         const data = { ...d.data }; if (t.value) data.libera_desde = t.value; else delete data.libera_desde;
-        const { error } = await sb.from("docs").update({ data, actualizado: new Date().toISOString() }).eq("comunidad_id", CENTRAL).eq("col", ui.bib).eq("id", d.id); if (error) throw error;
+        const { error } = await sb.from("docs").update({ data, actualizado: new Date().toISOString() }).eq("comunidad_id", CENTRAL).eq("col", d.col).eq("id", d.id); if (error) throw error;
         d.data = data; toast(t.value ? "Se liberará el " + t.value.split("-").reverse().join("-") : "Sin fecha de liberación"); return;
       }
       if (t.dataset.excdesde) {
@@ -866,15 +930,15 @@
         toast("Acceso actualizado"); render(); return;
       }
       if (t.dataset.plan) {
-        const d = D.docs.find((x) => x.comunidad_id === CENTRAL && x.col === ui.bib && x.id === t.dataset.plan); if (!d) return;
+        const d = docBib(t.dataset.plan); if (!d) return;
         const data = { ...d.data, plan: t.value };
-        const { error } = await sb.from("docs").update({ data, actualizado: new Date().toISOString() }).eq("comunidad_id", CENTRAL).eq("col", ui.bib).eq("id", d.id);
+        const { error } = await sb.from("docs").update({ data, actualizado: new Date().toISOString() }).eq("comunidad_id", CENTRAL).eq("col", d.col).eq("id", d.id);
         if (error) throw error; d.data = data; toast("Plan del material: " + planNombre(t.value)); render(); return;
       }
       if (t.dataset.catp) {
-        const d = D.docs.find((x) => x.comunidad_id === CENTRAL && x.col === ui.bib && x.id === t.dataset.catp); if (!d) return;
+        const d = docBib(t.dataset.catp); if (!d) return;
         const data = { ...d.data, catPremium: t.value };
-        const { error } = await sb.from("docs").update({ data, actualizado: new Date().toISOString() }).eq("comunidad_id", CENTRAL).eq("col", ui.bib).eq("id", d.id);
+        const { error } = await sb.from("docs").update({ data, actualizado: new Date().toISOString() }).eq("comunidad_id", CENTRAL).eq("col", d.col).eq("id", d.id);
         if (error) throw error; d.data = data; toast("Sección: " + (CAT_PREMIUM.find(([k]) => k === t.value) || ["", ""])[1]); return;
       }
       if (t.dataset.foro) {
@@ -890,9 +954,9 @@
         const m = D.miembros.find((x) => x.comunidad_id === ui.com && x.user_id === t.dataset.rol); if (m) m.rol = t.value; toast("Rol actualizado"); return;
       }
       if (t.dataset.edit) {
-        const d = D.docs.find((x) => x.comunidad_id === CENTRAL && x.col === ui.bib && x.id === t.dataset.id); if (!d) return;
+        const d = docBib(t.dataset.id); if (!d) return;
         const data = { ...d.data, [t.dataset.edit]: t.dataset.edit === "numero" ? Number(t.value) : t.value.trim() };
-        const { error } = await sb.from("docs").update({ data, actualizado: new Date().toISOString() }).eq("comunidad_id", CENTRAL).eq("col", ui.bib).eq("id", d.id);
+        const { error } = await sb.from("docs").update({ data, actualizado: new Date().toISOString() }).eq("comunidad_id", CENTRAL).eq("col", d.col).eq("id", d.id);
         if (error) throw error; d.data = data; toast("Guardado"); return;
       }
     } catch (x) { err(x); }
